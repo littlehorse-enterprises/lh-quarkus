@@ -5,6 +5,12 @@
 - [docker](https://docs.docker.com/engine/install/)
 - [java](https://sdkman.io/jdks#graalce)
 
+## Dependency Updates
+
+The [Dependabot configuration](.github/dependabot.yml) checks the root Gradle build weekly.
+It groups minor and patch version updates into one pull request and leaves major
+updates in separate pull requests. This grouping does not apply to security updates.
+
 ## Utilities
 
 - [httpie](https://httpie.io/)
