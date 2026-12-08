@@ -13,6 +13,8 @@ dependencyCheck {
     // Scan resolved Gradle dependencies without additional resource or package files.
     scanSet = []
 
+    suppressionFile = file("dependency-check-suppressions.xml").path
+
     analyzers.assemblyEnabled.set(false)
     analyzers.nodePackage.enabled.set(false)
     analyzers.nodeAudit.enabled.set(false)

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress>
+        <notes><![CDATA[
+        Quarkus Dev UI web components are misidentified as Quarkus itself at their own version.
+        Real Quarkus artifacts (io.quarkus:*) are still matched at the actual Quarkus version.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.mvnpm\.at\.qomponent/qui-.*@.*$</packageUrl>
+        <cpe>cpe:/a:quarkus:quarkus</cpe>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+        This project's own extension artifacts are misidentified as Quarkus at the extension's version.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/io\.littlehorse/littlehorse-.*@.*$</packageUrl>
+        <cpe>cpe:/a:quarkus:quarkus</cpe>
+    </suppress>
+</suppressions>
