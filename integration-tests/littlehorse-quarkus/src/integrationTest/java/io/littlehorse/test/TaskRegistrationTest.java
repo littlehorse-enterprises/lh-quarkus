@@ -34,6 +34,9 @@ class TaskRegistrationTest {
                             SearchTaskDefRequest.newBuilder().build());
                     TaskDefIdList expectedResult = TaskDefIdList.newBuilder()
                             .addResults(TaskDefId.newBuilder()
+                                    .setName("build-payment")
+                                    .build())
+                            .addResults(TaskDefId.newBuilder()
                                     .setName("build-person")
                                     .build())
                             .addResults(TaskDefId.newBuilder()
@@ -43,6 +46,9 @@ class TaskRegistrationTest {
                                     TaskDefId.newBuilder().setName("count-map").build())
                             .addResults(TaskDefId.newBuilder()
                                     .setName("create-inline-customer")
+                                    .build())
+                            .addResults(TaskDefId.newBuilder()
+                                    .setName("describe-payment")
                                     .build())
                             .addResults(TaskDefId.newBuilder()
                                     .setName("describe-person")
@@ -82,7 +88,7 @@ class TaskRegistrationTest {
                                     TaskDefId.newBuilder().setName("sum-array").build())
                             .build();
 
-                    assertThat(results.getResultsCount()).isEqualTo(18);
+                    assertThat(results.getResultsCount()).isEqualTo(20);
                     assertThat(results).isEqualTo(expectedResult);
                 });
     }

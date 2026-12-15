@@ -35,6 +35,7 @@ class StructRegistrationTest {
                     StructDefIdList results = blockingStub.searchStructDef(
                             SearchStructDefRequest.newBuilder().build());
                     StructDefIdList expectedResult = StructDefIdList.newBuilder()
+                            .addResults(StructDefId.newBuilder().setName("bank").build())
                             .addResults(StructDefId.newBuilder()
                                     .setName("lh-address")
                                     .build())
@@ -53,12 +54,14 @@ class StructRegistrationTest {
                             .addResults(StructDefId.newBuilder()
                                     .setName("lh-person")
                                     .build())
+                            .addResults(
+                                    StructDefId.newBuilder().setName("payment").build())
                             .addResults(StructDefId.newBuilder()
                                     .setName("record-person")
                                     .build())
                             .build();
 
-                    assertThat(results.getResultsCount()).isEqualTo(7);
+                    assertThat(results.getResultsCount()).isEqualTo(9);
                     assertThat(results).isEqualTo(expectedResult);
                 });
     }
