@@ -5,11 +5,13 @@ import io.littlehorse.quarkus.deployment.annotation.OptionalAnnotation;
 import io.littlehorse.quarkus.deployment.descriptor.LHStructDefDescriptor;
 import io.littlehorse.quarkus.deployment.descriptor.LHTaskMethodDescriptor;
 import io.littlehorse.quarkus.deployment.descriptor.LHTypeAdapterDescriptor;
+import io.littlehorse.quarkus.deployment.descriptor.LHUserTaskDefDescriptor;
 import io.littlehorse.quarkus.deployment.descriptor.LHUserTaskFormDescriptor;
 import io.littlehorse.quarkus.deployment.descriptor.LHWorkflowDescriptor;
 import io.littlehorse.quarkus.deployment.item.LHStructDefBuildItem;
 import io.littlehorse.quarkus.deployment.item.LHTaskMethodBuildItem;
 import io.littlehorse.quarkus.deployment.item.LHTypeAdapterBuildItem;
+import io.littlehorse.quarkus.deployment.item.LHUserTaskDefBuildItem;
 import io.littlehorse.quarkus.deployment.item.LHUserTaskFormBuildItem;
 import io.littlehorse.quarkus.deployment.item.LHWorkflowBuildItem;
 import io.littlehorse.quarkus.deployment.util.ClassLoadingUtils;
@@ -18,6 +20,7 @@ import io.littlehorse.quarkus.runtime.recordable.LHStructDefRecordable;
 import io.littlehorse.quarkus.runtime.recordable.LHTaskMethodRecordable;
 import io.littlehorse.quarkus.runtime.recordable.LHUserTaskFormRecordable;
 import io.littlehorse.quarkus.runtime.recordable.LHWorkflowRecordable;
+import io.littlehorse.quarkus.task.LHUserTaskDef;
 import io.littlehorse.quarkus.task.LHUserTaskForm;
 import io.littlehorse.quarkus.workflow.LHWorkflow;
 import io.littlehorse.quarkus.workflow.LHWorkflowDefinition;
@@ -123,6 +126,26 @@ class LHServiceProcessor {
                             new LHUserTaskFormDescriptor(new OptionalAnnotation(annotated)));
                 })
                 .forEach(producer::produce);
+    }
+
+    @BuildStep
+    void scanLHUserTaskDef(
+            BuildProducer<LHUserTaskDefBuildItem> producer,
+            BeanArchiveIndexBuildItem indexContainer) {
+        for (var annotation : indexContainer.getIndex().getAnnotations(LHUserTaskDef.class)) {
+            var descriptor = new LHUserTaskDefDescriptor(new OptionalAnnotation(annotation));
+            Class<?> resultClass = ClassLoadingUtils.loadClass(descriptor.getResultClassName());
+            LHStructDef schema = resultClass.getAnnotation(LHStructDef.class);
+            if (schema == null || schema.value().isBlank()) {
+                throw new IllegalArgumentException(
+                        "UserTaskDef '%s' result %s must declare a named @LHStructDef"
+                                .formatted(descriptor.getUserTaskDefName(), resultClass.getName()));
+            }
+
+            Class<?> beanClass = ClassLoadingUtils.loadClass(
+                    annotation.target().asClass().name().toString());
+            producer.produce(new LHUserTaskDefBuildItem(beanClass, descriptor, schema.value()));
+        }
     }
 
     @BuildStep
