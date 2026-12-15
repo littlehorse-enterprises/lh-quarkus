@@ -1,5 +1,5 @@
 name: Publish
-description: Publish artifacts to Sonatype (Maven Central) with Java 17
+description: Publish artifacts to Sonatype (Maven Central) with Java 21
 inputs:
   version:
     required: true
@@ -27,7 +27,7 @@ runs:
       uses: actions/setup-java@v5
       with:
         distribution: corretto
-        java-version: "17"
+        java-version: "21"
     - name: Publish
       shell: bash
       env:

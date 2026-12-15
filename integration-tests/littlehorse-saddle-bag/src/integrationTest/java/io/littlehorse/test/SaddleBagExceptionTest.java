@@ -2,14 +2,14 @@ package io.littlehorse.test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-
 import io.littlehorse.common.ContainersTestResource;
 import io.littlehorse.common.SaddleBagManifest;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusIntegrationTest;
 
 import org.junit.jupiter.api.Test;
+
+import tools.jackson.databind.JsonNode;
 
 @QuarkusIntegrationTest
 @QuarkusTestResource(ContainersTestResource.class)
@@ -22,7 +22,7 @@ class SaddleBagExceptionTest {
                 SaddleBagManifest.findByField(task.path("exceptions"), "name", "invalid-address");
 
         assertThat(exception.isMissingNode()).isFalse();
-        assertThat(exception.path("description").asText())
+        assertThat(exception.path("description").asString())
                 .isEqualTo("The recipient email address is invalid");
     }
 

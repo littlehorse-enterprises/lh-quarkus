@@ -52,6 +52,8 @@ For creating saddle bags. Check the configurations at [LittleHorse Saddle Bag Co
 
 ## Versioning
 
+The Quarkus 4 development branch requires Java 21 or later.
+
 These extensions follow the same versioning conventions as [LittleHorse](https://github.com/littlehorse-enterprises/littlehorse/releases).
 
 | LittleHorse Extension Version | Quarkus Version |

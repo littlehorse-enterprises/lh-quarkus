@@ -347,7 +347,13 @@ class LHSaddleBagProcessorTest {
             ApplicationInfoBuildItem applicationInfo =
                     new ApplicationInfoBuildItem(Optional.of("test-app"), Optional.of("1.0.0"));
             OutputTargetBuildItem outputTarget = new OutputTargetBuildItem(
-                    outputDir, "test-app", "test-app", false, new Properties(), Optional.empty());
+                    outputDir,
+                    outputDir,
+                    "test-app",
+                    "test-app",
+                    false,
+                    new Properties(),
+                    Optional.empty());
             BuildProducer<GeneratedResourceBuildItem> resources =
                     new ArrayList<GeneratedResourceBuildItem>()::add;
 
