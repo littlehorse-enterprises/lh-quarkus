@@ -29,8 +29,8 @@ allprojects {
     }
 
     java {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     compileJava {
@@ -57,7 +57,7 @@ allprojects {
             palantirJavaFormat().style("AOSP")
         }
     }
-    configurations.all {
+    configurations.configureEach {
         // This is to ensure we always get the latest version of the LH client,
         // since it is published as a snapshot and we want to avoid caching issues during development.
         // This should not have any effect on release builds, since they will be using a fixed version.

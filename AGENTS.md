@@ -34,7 +34,7 @@ Each extension follows the Quarkus extension structure: `deployment/` for build-
 
 ## Code Style
 
-- Java 17
+- Java 21 or later
 - Palantir Java Format (AOSP style) enforced via Spotless
 - Run `./gradlew spotlessApply` to auto-format before committing
 - Pre-commit and commit-message hooks are configured — run `pre-commit install` after cloning
@@ -48,8 +48,7 @@ Each extension follows the Quarkus extension structure: `deployment/` for build-
 
 ## Conventions
 
-- Quarkus version: `3.37.2`, LittleHorse SDK: `1.2-SNAPSHOT`
-- Dependency versions are centralized in `gradle.properties`
+- Dependency versions, including Quarkus and the LittleHorse SDK, are centralized in `gradle.properties`.
 - Extension projects: `littlehorse-quarkus`, `littlehorse-saddle-bag` (each also has a `-deployment` project)
 - Example projects use the `example-` prefix: `example-arrays-maps`, `example-basic`, `example-child-workflow`, `example-inline-struct-def`, `example-inline-structs`, `example-reactive`, `example-rest`, `example-saddle-bag`, `example-structs`, `example-type-adapter`, `example-user-tasks`
 - Use `@LHTaskMethod` and related annotations for task/workflow registration
