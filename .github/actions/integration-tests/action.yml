@@ -10,11 +10,18 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Setup Java
-      uses: actions/setup-java@v5
+    - name: Setup GraalVM
+      uses: graalvm/setup-graalvm@v1
       with:
-        distribution: graalvm
+        # Quarkus 4 requires the innovation release's Native Image APIs.
+        distribution: graalvm-community
+        version: "25.6.5.1"
         java-version: "25"
+    - name: Show native toolchain
+      shell: bash
+      run: |
+        java -version
+        native-image --version
     - name: Jar Tests
       shell: bash
       env:

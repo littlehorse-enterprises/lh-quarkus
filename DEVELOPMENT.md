@@ -56,7 +56,7 @@ Execute tests:
 ./gradlew integration-tests-littlehorse-quarkus:quarkusIntTest integration-tests-littlehorse-saddle-bag:quarkusIntTest
 ```
 
-For local native tests, point `JAVA_HOME` at a GraalVM JDK 25 distribution. GraalVM Community 25.6.5.1 was tested on macOS ARM64.
+For local native tests, point `JAVA_HOME` at [GraalVM Community 25.6.5.1](https://github.com/graalvm/graalvm-ce-builds/releases/tag/graal-25.6.5.1), the innovation release used in CI. Oracle GraalVM JDK 25 LTS lacks the Native Image APIs required by Quarkus 4 and fails during initialization with `NoSuchMethodError: registerBuildTimeIndyIncludeList`.
 
 ```shell
 ./gradlew integration-tests-littlehorse-quarkus:quarkusIntTest integration-tests-littlehorse-saddle-bag:quarkusIntTest -Dquarkus.native.enabled=true -Dquarkus.package.jar.enabled=false
