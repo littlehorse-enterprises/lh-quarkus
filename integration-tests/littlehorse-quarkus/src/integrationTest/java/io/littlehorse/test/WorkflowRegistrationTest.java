@@ -71,11 +71,13 @@ class WorkflowRegistrationTest {
                             .addResults(nestedChildWf)
                             .addResults(nestedGrandparentWf)
                             .addResults(nestedParentWf)
+                            .addResults(
+                                    WfSpecId.newBuilder().setName("payment-wf").build())
                             .addResults(personWf)
                             .addResults(recordPersonWf)
                             .addResults(beanWorkflow)
                             .build();
-                    assertThat(results.getResultsCount()).isEqualTo(12);
+                    assertThat(results.getResultsCount()).isEqualTo(13);
                     assertThat(results).isEqualTo(expectedResult);
 
                     Stream.of(

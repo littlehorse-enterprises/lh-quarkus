@@ -31,6 +31,13 @@ public final class OptionalAnnotation {
         return this.getStringValue("value");
     }
 
+    public int getIntValue(String name, int defaultValue) {
+        return Optional.ofNullable(annotationInstance)
+                .map(instance -> instance.value(name))
+                .map(AnnotationValue::asInt)
+                .orElse(defaultValue);
+    }
+
     public String getClassValue(String name) {
         return Optional.ofNullable(annotationInstance)
                 .map(annotationInstance -> annotationInstance.value(name))

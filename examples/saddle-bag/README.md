@@ -50,6 +50,23 @@ Class-level `@LHTaskConfig` values are emitted once under the top-level `configs
 Business exceptions are thrown from your task code via `LHTaskException` (or a subclass). Declaring them with `@LHThrownException` lets consumers of the saddle bag know which `EXCEPTION`s a `WfSpec` can catch. See the [exception handling docs](https://littlehorse.io/docs/server/concepts/exception-handling) for details.
 
 
+## Inspect a OneOf group
+
+[Contact](src/main/java/io/littlehorse/structs/Contact.java) uses a `Channel` helper.
+The [contact-channel task](src/main/java/io/littlehorse/tasks/ContactTask.java) reports
+`email`, `phone` or `none`. Like the other Struct tasks here, it is disabled at runtime
+so you can inspect the manifest without registering a worker.
+
+Run from the repository root with Java 21 or later.
+
+```shell
+./gradlew -Pversion=1.4.0 example-saddle-bag:quarkusBuild
+jq '.structs.contact.properties' examples/saddle-bag/build/saddle-bag/saddle-bag.json
+```
+
+The manifest lists `name`, `email` and `phone` as siblings. Only `email` and `phone`
+have `oneof-group` set to `channel`. A contact can supply either field or omit both.
+
 ## Running the Example
 
 Setup:

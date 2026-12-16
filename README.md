@@ -28,6 +28,7 @@
 - [Rest](examples/rest): How to run a wf run request from a rest endpoint.
 - [Saddle Bag](examples/saddle-bag): How to create a saddle bag.
 - [User Tasks](examples/user-tasks): How to use and register user tasks.
+- [Struct-backed User Tasks](examples/struct-user-tasks): Use a typed approval result and optionally reference an existing form.
 - [Structs](examples/structs): How to use and register structs.
 - [Inline Structs](examples/inline-structs): How to use raw inline structs with configured StructDef names.
 - [Inline StructDef](examples/inline-struct-def): How to embed anonymous POJO schemas in workflows and tasks.
@@ -51,6 +52,8 @@ It's the base extension which allows you to develop on Quarkus and LittleHorse. 
 For creating saddle bags. Check the configurations at [LittleHorse Saddle Bag Configurations](extensions/littlehorse-saddle-bag#configurations).
 
 ## Versioning
+
+The Quarkus 4 development branch requires Java 21 or later.
 
 These extensions follow the same versioning conventions as [LittleHorse](https://github.com/littlehorse-enterprises/littlehorse/releases).
 

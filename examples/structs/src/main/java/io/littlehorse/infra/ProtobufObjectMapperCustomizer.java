@@ -1,35 +1,41 @@
 package io.littlehorse.infra;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.JsonSerializer;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.Message;
 import com.google.protobuf.util.JsonFormat;
 
-import io.quarkus.jackson.ObjectMapperCustomizer;
+import io.quarkus.jackson.JsonMapperBuilderCustomizer;
 
 import jakarta.inject.Singleton;
 
-import java.io.IOException;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.core.exc.JacksonIOException;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ValueSerializer;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 
 @Singleton
-public class ProtobufObjectMapperCustomizer implements ObjectMapperCustomizer {
+public class ProtobufObjectMapperCustomizer implements JsonMapperBuilderCustomizer {
 
-    public void customize(ObjectMapper mapper) {
-        SimpleModule simpleModule = new SimpleModule();
-        simpleModule.addSerializer(Message.class, new ProtobufMessageSerializer());
-        mapper.registerModule(simpleModule);
+    @Override
+    public void customize(JsonMapper.Builder builder) {
+        SimpleModule module = new SimpleModule();
+        module.addSerializer(Message.class, new ProtobufMessageSerializer());
+        builder.addModule(module);
     }
 
-    public static class ProtobufMessageSerializer extends JsonSerializer<Message> {
+    public static class ProtobufMessageSerializer extends ValueSerializer<Message> {
 
         @Override
-        public void serialize(Message value, JsonGenerator generator, SerializerProvider provider)
-                throws IOException {
-            generator.writeRaw(
-                    JsonFormat.printer().alwaysPrintFieldsWithNoPresence().print(value));
+        public void serialize(
+                Message value, JsonGenerator generator, SerializationContext context) {
+            try {
+                generator.writeRawValue(
+                        JsonFormat.printer().alwaysPrintFieldsWithNoPresence().print(value));
+            } catch (InvalidProtocolBufferException e) {
+                throw JacksonIOException.construct(e, generator);
+            }
         }
     }
 }

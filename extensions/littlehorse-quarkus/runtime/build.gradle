@@ -18,8 +18,8 @@ dependencies {
         exclude group: "io.grpc", module: "grpc-netty-shaded"
         exclude group: "io.grpc", module: "grpc-services"
     }
-    testImplementation "io.quarkus:quarkus-junit5"
-    testImplementation "io.quarkus:quarkus-junit5-mockito"
+    testImplementation "io.quarkus:quarkus-junit"
+    testImplementation "io.quarkus:quarkus-junit-mockito"
     testImplementation "io.rest-assured:rest-assured"
     testImplementation "org.assertj:assertj-core:${assertjVersion}"
     testImplementation "net.datafaker:datafaker:${datafakerVersion}"

@@ -6,15 +6,19 @@ import io.littlehorse.quarkus.runtime.health.LHTaskStatus;
 import io.littlehorse.quarkus.runtime.recordable.LHRecordableDependenciesGraph;
 import io.littlehorse.quarkus.runtime.recordable.LHStructDefRecordable;
 import io.littlehorse.quarkus.runtime.recordable.LHTaskMethodRecordable;
+import io.littlehorse.quarkus.runtime.recordable.LHUserTaskDefRecordable;
 import io.littlehorse.quarkus.runtime.recordable.LHUserTaskFormRecordable;
 import io.littlehorse.quarkus.runtime.recordable.LHWorkflowRecordable;
+import io.littlehorse.quarkus.task.LHUserTaskDef;
 import io.littlehorse.quarkus.task.LHUserTaskForm;
 import io.littlehorse.quarkus.workflow.LHWorkflow;
 import io.littlehorse.sdk.common.config.LHConfig;
+import io.littlehorse.sdk.common.proto.FormDefReference;
 import io.littlehorse.sdk.common.proto.LittleHorseGrpc.LittleHorseBlockingStub;
 import io.littlehorse.sdk.common.proto.PutStructDefRequest;
 import io.littlehorse.sdk.common.proto.PutUserTaskDefRequest;
 import io.littlehorse.sdk.common.proto.StructDefCompatibilityType;
+import io.littlehorse.sdk.common.proto.StructDefId;
 import io.littlehorse.sdk.usertask.UserTaskSchema;
 import io.littlehorse.sdk.wfsdk.Workflow;
 import io.littlehorse.sdk.wfsdk.internal.structdefutil.LHStructDefType;
@@ -205,7 +209,86 @@ public class LHRecorder {
         getBlockingStub().putUserTaskDef(request);
     }
 
+    public RuntimeValue<Map<String, LHUserTaskDefRecordable>> prepareLHUserTaskDefs(
+            List<LHUserTaskFormRecordable> forms, List<LHUserTaskDefRecordable> definitions) {
+        if (definitions.isEmpty()) return new RuntimeValue<>(Map.of());
+        Map<String, LHUserTaskDefRecordable> enabledDefinitions = new LinkedHashMap<>();
+        ConfigEvaluator evaluator = getBean(ConfigEvaluator.class);
+        for (var definition : definitions) {
+            String name = evaluator.expand(definition.getName()).asString();
+            if (!userTaskRegistrationEnabled(name)) continue;
+            if (enabledDefinitions.putIfAbsent(name, definition) != null) {
+                throw new IllegalStateException(
+                        "Multiple @LHUserTaskDef declarations for '" + name + "'");
+            }
+        }
+
+        if (enabledDefinitions.isEmpty()) return new RuntimeValue<>(Map.of());
+        for (var form : forms) {
+            if (!doesBeanExist(form.getBeanClass())) continue;
+            String name = form.getExpandedName();
+            if (enabledDefinitions.containsKey(name)) {
+                throw new IllegalStateException(
+                        "UserTaskDef '%s' is declared by both @LHUserTaskForm and @LHUserTaskDef"
+                                .formatted(name));
+            }
+        }
+        return new RuntimeValue<>(enabledDefinitions);
+    }
+
+    public void registerLHUserTaskDefs(
+            RuntimeValue<Map<String, LHUserTaskDefRecordable>> enabledDefinitions,
+            RuntimeValue<Map<String, StructDefId>> registeredStructDefs) {
+        enabledDefinitions
+                .getValue()
+                .forEach((name, definition) ->
+                        registerLHUserTaskDef(name, definition, registeredStructDefs.getValue()));
+    }
+
+    private boolean userTaskRegistrationEnabled(String name) {
+        return Optional.ofNullable(
+                        getLHRuntimeConfig().specificUserTaskConfigs().get(name))
+                .map(LHRuntimeConfig.UserTaskConfig::registerEnabled)
+                .orElse(getLHRuntimeConfig().userTaskRegisterEnabled());
+    }
+
+    private void registerLHUserTaskDef(
+            String name,
+            LHUserTaskDefRecordable definition,
+            Map<String, StructDefId> registeredStructDefs) {
+        ConfigEvaluator evaluator = getBean(ConfigEvaluator.class);
+        String resultName =
+                evaluator.expand(definition.getResultStructDefName()).asString();
+        StructDefId resultId = registeredStructDefs.get(resultName);
+        if (resultId == null) {
+            throw new IllegalStateException(
+                    "Cannot register UserTaskDef '%s': result StructDef '%s' was not registered. Enable its registration or disable this user task."
+                            .formatted(name, resultName));
+        }
+        PutUserTaskDefRequest.Builder request =
+                new UserTaskSchema(resultId, name).compile().toBuilder();
+        if (!definition.getFormName().isEmpty()) {
+            String formName = evaluator.expand(definition.getFormName()).asString();
+            if (formName.isBlank()) {
+                throw new IllegalArgumentException(
+                        "UserTaskDef '%s' resolved a blank form name".formatted(name));
+            }
+            var reference = FormDefReference.newBuilder().setName(formName);
+            if (definition.getFormVersion() >= 0) {
+                reference.setVersion(definition.getFormVersion());
+            }
+            request.setFormDef(reference);
+        }
+        logEvent("Registering", LHUserTaskDef.class, name);
+        getBlockingStub().putUserTaskDef(request.build());
+    }
+
     public void registerLHStructDefs(List<LHStructDefRecordable> structDefRecordables) {
+        registerLHStructDefsWithIds(structDefRecordables);
+    }
+
+    public RuntimeValue<Map<String, StructDefId>> registerLHStructDefsWithIds(
+            List<LHStructDefRecordable> structDefRecordables) {
         List<LHStructDefRecordable> existingRecordables = structDefRecordables.stream()
                 // Record StructDefs are registered from their class and are deliberately vetoed in
                 // CDI.
@@ -223,9 +306,12 @@ public class LHRecorder {
 
         LHRecordableDependenciesGraph<LHStructDefRecordable> structDefRecordableGraph =
                 new LHRecordableDependenciesGraph<>(existingRecordables);
-        structDefRecordableGraph
-                .toOrderedList()
-                .forEach(recordable -> registerLHStructDef(recordable, placeholderValues));
+        Map<String, StructDefId> registered = new LinkedHashMap<>();
+        for (var recordable : structDefRecordableGraph.toOrderedList()) {
+            registerLHStructDef(recordable, placeholderValues)
+                    .ifPresent(id -> registered.put(id.getName(), id));
+        }
+        return new RuntimeValue<>(Map.copyOf(registered));
     }
 
     private Map<String, String> computeStructPlaceholderValues(
@@ -240,7 +326,7 @@ public class LHRecorder {
         return Map.copyOf(placeholderValues);
     }
 
-    private void registerLHStructDef(
+    private Optional<StructDefId> registerLHStructDef(
             LHStructDefRecordable recordable, Map<String, String> placeholderValues) {
         ConfigEvaluator configEvaluator = getBean(ConfigEvaluator.class);
         String expandedName = configEvaluator.expand(recordable.getName()).asString();
@@ -251,7 +337,7 @@ public class LHRecorder {
                 .map(LHRuntimeConfig.StructConfig::registerEnabled)
                 .orElse(getLHRuntimeConfig().structsRegisterEnabled());
 
-        if (!registerStruct) return;
+        if (!registerStruct) return Optional.empty();
 
         LHConfig config = getBean(LHConfig.class);
         LHStructDefType structDefType = new LHStructDefType(
@@ -268,7 +354,7 @@ public class LHRecorder {
         }
 
         logEvent("Registering", LHStructDef.class, expandedName);
-        getBlockingStub().putStructDef(builder.build());
+        return Optional.of(getBlockingStub().putStructDef(builder.build()).getId());
     }
 
     private LHRuntimeConfig getLHRuntimeConfig() {

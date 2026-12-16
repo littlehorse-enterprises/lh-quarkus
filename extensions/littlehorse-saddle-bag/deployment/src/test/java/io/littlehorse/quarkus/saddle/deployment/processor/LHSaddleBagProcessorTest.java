@@ -27,6 +27,7 @@ import io.littlehorse.quarkus.saddle.deployment.model.SaddleBag.Type;
 import io.littlehorse.quarkus.saddle.exception.LHThrownException;
 import io.littlehorse.sdk.worker.LHStructDef;
 import io.littlehorse.sdk.worker.LHStructField;
+import io.littlehorse.sdk.worker.LHStructOneOf;
 import io.littlehorse.sdk.worker.LHTaskMethod;
 import io.littlehorse.sdk.worker.LHType;
 import io.quarkus.deployment.annotations.BuildProducer;
@@ -147,6 +148,70 @@ class LHSaddleBagProcessorTest {
         assertThat(task.output().type()).isEqualTo(customerType);
         assertThat(new String(processor.serialize(saddlebag, Format.YAML), UTF_8))
                 .contains("description: \"The delivery city\"");
+    }
+
+    @Test
+    void generateSaddlebagEmitsOneOfGroupForDirectAndHelperStructs() throws Exception {
+        SaddleBag saddlebag = generateSaddlebag(
+                List.of(),
+                List.of(
+                        structItem(DirectPaymentStruct.class),
+                        structItem(HelperPaymentStruct.class)),
+                Map.of(
+                        "struct.direct-payment.name", "direct-payment",
+                        "struct.helper-payment.name", "helper-payment"));
+
+        List<Property> expectedProperties = List.of(
+                new Property("orderId", Type.primitive("STR")),
+                new Property("card", null, Type.primitive("STR"), "method"),
+                new Property("bank", null, Type.primitive("STR"), "method"));
+
+        Struct directPayment = saddlebag.structs().get("direct-payment");
+        Struct helperPayment = saddlebag.structs().get("helper-payment");
+
+        assertThat(directPayment.properties()).containsExactlyElementsOf(expectedProperties);
+        assertThat(helperPayment.properties()).isEqualTo(directPayment.properties());
+    }
+
+    @Test
+    void generateSaddlebagEmitsOneOfGroupForInlineStructTaskInputAndOutput() throws Exception {
+        SaddleBag saddlebag = generateSaddlebag(
+                List.of(taskItem(InlineOneOfTask.class)),
+                List.of(structItem(HelperPaymentStruct.class)),
+                Map.of(
+                        "task.process-payment.name", "process-payment",
+                        "struct.helper-payment.name", "helper-payment"));
+
+        Type expectedPaymentType = Type.inlineStruct(List.of(
+                new Property("bank", null, Type.primitive("STR"), "method"),
+                new Property("card", "Card token", Type.primitive("STR"), "method"),
+                new Property("email", null, Type.primitive("STR"), "receipt"),
+                new Property("orderId", Type.primitive("STR")),
+                new Property("sms", null, Type.primitive("STR"), "receipt")));
+
+        Task task = saddlebag.tasks().get("process-payment");
+        assertThat(task.inputs()).extracting(Input::type).containsExactly(expectedPaymentType);
+        assertThat(task.output().type()).isEqualTo(expectedPaymentType);
+
+        for (Format format : Format.values()) {
+            byte[] bytes = processor.serialize(saddlebag, format);
+            assertThat(new String(bytes, UTF_8)).contains("oneof-group", "method", "receipt");
+            assertThat(processor.deserialize(bytes, format)).isEqualTo(saddlebag);
+        }
+    }
+
+    @Test
+    void shouldReadLegacyPropertiesWithoutAddingAGroup() {
+        String json = """
+                {"structs":{"address":{"properties":[{"name":"city","type":{"primitive":"STR"}}]}}}
+                """;
+        SaddleBag legacy = processor.deserialize(json.getBytes(UTF_8), Format.JSON);
+        assertThat(legacy.structs().get("address").properties())
+                .containsExactly(new Property("city", Type.primitive("STR")));
+        for (Format format : Format.values()) {
+            assertThat(new String(processor.serialize(legacy, format), UTF_8))
+                    .doesNotContain("oneof-group");
+        }
     }
 
     @Test
@@ -347,7 +412,13 @@ class LHSaddleBagProcessorTest {
             ApplicationInfoBuildItem applicationInfo =
                     new ApplicationInfoBuildItem(Optional.of("test-app"), Optional.of("1.0.0"));
             OutputTargetBuildItem outputTarget = new OutputTargetBuildItem(
-                    outputDir, "test-app", "test-app", false, new Properties(), Optional.empty());
+                    outputDir,
+                    outputDir,
+                    "test-app",
+                    "test-app",
+                    false,
+                    new Properties(),
+                    Optional.empty());
             BuildProducer<GeneratedResourceBuildItem> resources =
                     new ArrayList<GeneratedResourceBuildItem>()::add;
 
@@ -656,6 +727,37 @@ class LHSaddleBagProcessorTest {
         @LHType(isLHArray = true)
         public Long[] produceArray() {
             return new Long[0];
+        }
+    }
+
+    @LHStructOneOf
+    public record PaymentMethod(
+            @LHStructField(description = "Card token") String card, String bank) {}
+
+    @LHStructDef("${struct.direct-payment.name}")
+    public record DirectPaymentStruct(
+            String orderId,
+
+            @LHStructOneOf(group = "method") @LHStructField(description = "Card token")
+            String card,
+
+            @LHStructOneOf(group = "method") String bank) {}
+
+    @LHStructDef("${struct.helper-payment.name}")
+    public record HelperPaymentStruct(String orderId, PaymentMethod method) {}
+
+    public record InlinePayment(
+            String orderId,
+            PaymentMethod method,
+            @LHStructOneOf(group = "receipt") String email,
+            @LHStructOneOf(group = "receipt") String sms) {}
+
+    public static class InlineOneOfTask {
+
+        @LHTaskMethod("${task.process-payment.name}")
+        @LHType(isInlineStruct = true)
+        public InlinePayment processPayment(@LHType(isInlineStruct = true) InlinePayment payment) {
+            return payment;
         }
     }
 

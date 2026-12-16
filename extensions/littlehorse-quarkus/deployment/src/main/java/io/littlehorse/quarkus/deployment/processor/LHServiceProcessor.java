@@ -5,22 +5,27 @@ import io.littlehorse.quarkus.deployment.annotation.OptionalAnnotation;
 import io.littlehorse.quarkus.deployment.descriptor.LHStructDefDescriptor;
 import io.littlehorse.quarkus.deployment.descriptor.LHTaskMethodDescriptor;
 import io.littlehorse.quarkus.deployment.descriptor.LHTypeAdapterDescriptor;
+import io.littlehorse.quarkus.deployment.descriptor.LHUserTaskDefDescriptor;
 import io.littlehorse.quarkus.deployment.descriptor.LHUserTaskFormDescriptor;
 import io.littlehorse.quarkus.deployment.descriptor.LHWorkflowDescriptor;
 import io.littlehorse.quarkus.deployment.item.LHStructDefBuildItem;
 import io.littlehorse.quarkus.deployment.item.LHTaskMethodBuildItem;
 import io.littlehorse.quarkus.deployment.item.LHTypeAdapterBuildItem;
+import io.littlehorse.quarkus.deployment.item.LHUserTaskDefBuildItem;
 import io.littlehorse.quarkus.deployment.item.LHUserTaskFormBuildItem;
 import io.littlehorse.quarkus.deployment.item.LHWorkflowBuildItem;
 import io.littlehorse.quarkus.deployment.util.ClassLoadingUtils;
 import io.littlehorse.quarkus.runtime.LHRecorder;
 import io.littlehorse.quarkus.runtime.recordable.LHStructDefRecordable;
 import io.littlehorse.quarkus.runtime.recordable.LHTaskMethodRecordable;
+import io.littlehorse.quarkus.runtime.recordable.LHUserTaskDefRecordable;
 import io.littlehorse.quarkus.runtime.recordable.LHUserTaskFormRecordable;
 import io.littlehorse.quarkus.runtime.recordable.LHWorkflowRecordable;
+import io.littlehorse.quarkus.task.LHUserTaskDef;
 import io.littlehorse.quarkus.task.LHUserTaskForm;
 import io.littlehorse.quarkus.workflow.LHWorkflow;
 import io.littlehorse.quarkus.workflow.LHWorkflowDefinition;
+import io.littlehorse.sdk.common.proto.StructDefId;
 import io.littlehorse.sdk.worker.LHStructDef;
 import io.littlehorse.sdk.worker.LHTaskMethod;
 import io.littlehorse.sdk.worker.LHType;
@@ -29,14 +34,17 @@ import io.quarkus.deployment.annotations.BuildProducer;
 import io.quarkus.deployment.annotations.BuildStep;
 import io.quarkus.deployment.annotations.ExecutionTime;
 import io.quarkus.deployment.annotations.Record;
+import io.quarkus.deployment.builditem.CombinedIndexBuildItem;
 import io.quarkus.deployment.builditem.ServiceStartBuildItem;
 import io.quarkus.deployment.builditem.ShutdownContextBuildItem;
+import io.quarkus.runtime.RuntimeValue;
 
 import org.jboss.jandex.AnnotationTarget.Kind;
 import org.jboss.jandex.DotName;
 import org.jboss.jandex.MethodInfo;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -126,6 +134,29 @@ class LHServiceProcessor {
     }
 
     @BuildStep
+    void scanLHUserTaskDef(
+            BuildProducer<LHUserTaskDefBuildItem> producer, CombinedIndexBuildItem indexContainer) {
+        for (var annotation : indexContainer.getIndex().getAnnotations(LHUserTaskDef.class)) {
+            var taskClass = annotation.target().asClass();
+            if (taskClass.hasDeclaredAnnotation(LHUserTaskForm.class)) {
+                throw new IllegalArgumentException(
+                        "%s cannot declare both @LHUserTaskForm and @LHUserTaskDef"
+                                .formatted(taskClass.name()));
+            }
+            var descriptor = new LHUserTaskDefDescriptor(new OptionalAnnotation(annotation));
+            Class<?> resultClass = ClassLoadingUtils.loadClass(descriptor.getResultClassName());
+            LHStructDef schema = resultClass.getAnnotation(LHStructDef.class);
+            if (schema == null || schema.value().isBlank()) {
+                throw new IllegalArgumentException(
+                        "UserTaskDef '%s' result %s must declare a named @LHStructDef"
+                                .formatted(descriptor.getUserTaskDefName(), resultClass.getName()));
+            }
+
+            producer.produce(new LHUserTaskDefBuildItem(descriptor, schema.value()));
+        }
+    }
+
+    @BuildStep
     void scanLHStructDef(
             BuildProducer<LHStructDefBuildItem> producer,
             BeanArchiveIndexBuildItem indexContainer) {
@@ -163,13 +194,15 @@ class LHServiceProcessor {
             ShutdownContextBuildItem shutdownContext,
             List<LHTaskMethodBuildItem> taskMethodBuildItems,
             List<LHUserTaskFormBuildItem> userTaskFromBuildItems,
+            List<LHUserTaskDefBuildItem> userTaskDefBuildItems,
             List<LHWorkflowBuildItem> workflowBuildItems,
             List<LHStructDefBuildItem> structDefBuildItems) {
 
         List<LHStructDefRecordable> structDefRecordables = structDefBuildItems.stream()
                 .map(LHStructDefBuildItem::toRecordable)
                 .toList();
-        recorder.registerLHStructDefs(structDefRecordables);
+        RuntimeValue<Map<String, StructDefId>> registeredStructDefs =
+                recorder.registerLHStructDefsWithIds(structDefRecordables);
 
         List<LHTaskMethodRecordable> taskMethodRecordables = taskMethodBuildItems.stream()
                 .map(LHTaskMethodBuildItem::toRecordable)
@@ -180,7 +213,13 @@ class LHServiceProcessor {
         List<LHUserTaskFormRecordable> userTaskFormRecordables = userTaskFromBuildItems.stream()
                 .map(LHUserTaskFormBuildItem::toRecordable)
                 .toList();
+        List<LHUserTaskDefRecordable> userTaskDefRecordables = userTaskDefBuildItems.stream()
+                .map(LHUserTaskDefBuildItem::toRecordable)
+                .toList();
+        var enabledDefinitions =
+                recorder.prepareLHUserTaskDefs(userTaskFormRecordables, userTaskDefRecordables);
         recorder.registerLHUserTaskForms(userTaskFormRecordables);
+        recorder.registerLHUserTaskDefs(enabledDefinitions, registeredStructDefs);
 
         List<LHWorkflowRecordable> workflowRecordables = workflowBuildItems.stream()
                 .map(LHWorkflowBuildItem::toRecordable)

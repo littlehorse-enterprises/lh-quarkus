@@ -244,7 +244,26 @@ public class ChildWorkflow {
 
 ## Registering User Tasks
 
-As well as the other beans, for a user task you have to add the annotation `@LHUserTaskForm`.
+For a Struct-backed User Task, reference a named `@LHStructDef` class as the result:
+
+```java
+@LHStructDef("approval-result")
+public record ApprovalResult(Boolean approved) {}
+
+@LHUserTaskDef(value = "approve-loan", result = ApprovalResult.class)
+public class ApproveLoan {}
+```
+
+`@LHUserTaskDef` declares metadata only. It does not make the annotated class a CDI bean.
+Use `quarkus.littlehorse.user-tasks.approve-loan.register.enabled=false` to skip registration
+of this task rather than relying on CDI bean conditions.
+Enable registration of the result StructDef so the extension can use its versioned ID.
+To reference an existing FormDef for that StructDef, add `form = "approval-form"`.
+Omit `formVersion` for the latest version at task creation, or set it to a specific
+version (starting at `0`). The extension does not create forms.
+See the [Struct-backed User Tasks example](../../examples/struct-user-tasks).
+
+For a field-based User Task, use `@LHUserTaskForm`:
 Then you can add any number of fields (`@UserTaskField`).
 
 ```java
@@ -338,6 +357,31 @@ public record Person(String firstName, String lastName) {}
 
 The LittleHorse SDK uses the record's canonical constructor during deserialization. Record
 components support the same StructDef field annotations as JavaBean properties.
+
+### Mutually exclusive fields (OneOf)
+
+With LittleHorse 1.4, use the SDK's `io.littlehorse.sdk.worker.LHStructOneOf` to allow
+zero or one selection per group. Quarkus registers the SDK schema automatically.
+
+```java
+@LHStructDef("contact")
+public record Contact(
+        String name,
+        @LHStructOneOf(group = "channel") String email,
+        @LHStructOneOf(group = "channel") String phone) {}
+```
+
+Use reference types. Java `null` leaves an alternative unselected. An empty string, zero,
+or `false` selects it. Omit unselected fields on the wire. The SDK rejects simultaneous
+selections and explicit wire nulls. Alternatives cannot have defaults or be marked nullable.
+
+You can also annotate a helper record with `@LHStructOneOf` and use it as a component.
+The component name becomes the group name. Workflows access the alternatives directly
+on the parent Struct. See the [Payment record](../../integration-tests/littlehorse-quarkus/src/main/java/io/littlehorse/structs/Payment.java)
+for both styles.
+
+For native applications, see [Native Build](#native-build) if a workflow depends on
+runtime configuration that prevents build-time type discovery.
 
 ### Anonymous Inline Structs
 

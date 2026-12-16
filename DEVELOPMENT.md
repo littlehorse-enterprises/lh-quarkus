@@ -3,7 +3,7 @@
 ## Dependencies
 
 - [docker](https://docs.docker.com/engine/install/)
-- [java](https://sdkman.io/jdks#graalce)
+- [JDK 21 or later](https://sdkman.io/jdks#graalce)
 
 ## Dependency Updates
 
@@ -56,7 +56,7 @@ Execute tests:
 ./gradlew integration-tests-littlehorse-quarkus:quarkusIntTest integration-tests-littlehorse-saddle-bag:quarkusIntTest
 ```
 
-Execute native tests:
+For local native tests, point `JAVA_HOME` at [GraalVM Community 25.6.5.1](https://github.com/graalvm/graalvm-ce-builds/releases/tag/graal-25.6.5.1), the innovation release used in CI. Oracle GraalVM JDK 25 LTS lacks the Native Image APIs required by Quarkus 4 and fails during initialization with `NoSuchMethodError: registerBuildTimeIndyIncludeList`.
 
 ```shell
 ./gradlew integration-tests-littlehorse-quarkus:quarkusIntTest integration-tests-littlehorse-saddle-bag:quarkusIntTest -Dquarkus.native.enabled=true -Dquarkus.package.jar.enabled=false
