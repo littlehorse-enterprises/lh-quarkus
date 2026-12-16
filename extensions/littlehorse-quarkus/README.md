@@ -339,6 +339,31 @@ public record Person(String firstName, String lastName) {}
 The LittleHorse SDK uses the record's canonical constructor during deserialization. Record
 components support the same StructDef field annotations as JavaBean properties.
 
+### Mutually exclusive fields (OneOf)
+
+With LittleHorse 1.4, use the SDK's `io.littlehorse.sdk.worker.LHStructOneOf` to allow
+zero or one selection per group. Quarkus registers the SDK schema automatically.
+
+```java
+@LHStructDef("contact")
+public record Contact(
+        String name,
+        @LHStructOneOf(group = "channel") String email,
+        @LHStructOneOf(group = "channel") String phone) {}
+```
+
+Use reference types. Java `null` leaves an alternative unselected. An empty string, zero,
+or `false` selects it. Omit unselected fields on the wire. The SDK rejects simultaneous
+selections and explicit wire nulls. Alternatives cannot have defaults or be marked nullable.
+
+You can also annotate a helper record with `@LHStructOneOf` and use it as a component.
+The component name becomes the group name. Workflows access the alternatives directly
+on the parent Struct. See the [Payment record](../../integration-tests/littlehorse-quarkus/src/main/java/io/littlehorse/structs/Payment.java)
+for both styles.
+
+For native applications, see [Native Build](#native-build) if a workflow depends on
+runtime configuration that prevents build-time type discovery.
+
 ### Anonymous Inline Structs
 
 Use an unannotated Java bean when a schema should be embedded directly in a WfSpec or TaskDef
