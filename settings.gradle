@@ -9,6 +9,7 @@ pluginManagement {
         id "io.quarkus.extension" version "${quarkusVersion}"
         id "com.diffplug.spotless" version "${spotlessVersion}"
         id "io.github.gradle-nexus.publish-plugin" version "${nexusVersion}"
+        id "org.owasp.dependencycheck" version "${dependencyCheckVersion}"
     }
 }
 rootProject.name = "littlehorse-quarkus-extensions"

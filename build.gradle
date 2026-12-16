@@ -2,6 +2,30 @@ plugins {
     id "com.diffplug.spotless"
     id "io.github.gradle-nexus.publish-plugin"
     id "io.quarkus"
+    id "org.owasp.dependencycheck"
+}
+
+dependencyCheck {
+    nvd.datafeedUrl.set(
+            'https://dependency-check.github.io/DependencyCheck_Builder/nvd_cache/nvdcve-{0}.json.gz'
+    )
+
+    // Scan resolved Gradle dependencies without additional resource or package files.
+    scanSet = []
+
+    suppressionFile = file("dependency-check-suppressions.xml").path
+
+    analyzers.assemblyEnabled.set(false)
+    analyzers.nodePackage.enabled.set(false)
+    analyzers.nodeAudit.enabled.set(false)
+    analyzers.nodeAudit.yarnEnabled.set(false)
+    analyzers.nodeAudit.pnpmEnabled.set(false)
+    analyzers.retirejs.enabled.set(false)
+    analyzers.ossIndex.password.set(
+        providers.environmentVariable('SONATYPE_GUIDE_TOKEN')
+    )
+    // Workaround for malformed Sonatype reference URLs: https://github.com/dependency-check/DependencyCheck/issues/8859
+    analyzers.ossIndex.warnOnlyOnRemoteErrors.set(true)
 }
 
 nexusPublishing {
