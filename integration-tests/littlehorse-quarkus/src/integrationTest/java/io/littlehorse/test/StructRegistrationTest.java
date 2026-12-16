@@ -1,10 +1,7 @@
 package io.littlehorse.test;
 
-import java.time.Duration;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.with;
-import org.junit.jupiter.api.Test;
 
 import io.littlehorse.common.ContainersTestResource;
 import io.littlehorse.common.InjectLittleHorseBlockingStub;
@@ -16,6 +13,10 @@ import io.littlehorse.sdk.common.proto.StructDefIdList;
 import io.littlehorse.sdk.common.proto.StructFieldDef;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusIntegrationTest;
+
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
 
 @QuarkusIntegrationTest
 @QuarkusTestResource(ContainersTestResource.class)
