@@ -244,7 +244,23 @@ public class ChildWorkflow {
 
 ## Registering User Tasks
 
-As well as the other beans, for a user task you have to add the annotation `@LHUserTaskForm`.
+For a Struct-backed User Task, reference a named `@LHStructDef` class as the result:
+
+```java
+@LHStructDef("approval-result")
+public record ApprovalResult(Boolean approved) {}
+
+@LHUserTaskDef(value = "approve-loan", result = ApprovalResult.class)
+public class ApproveLoan {}
+```
+
+Enable registration of the result StructDef so the extension can use its versioned ID.
+To reference an existing FormDef for that StructDef, add `form = "approval-form"`.
+Omit `formVersion` for the latest version at task creation, or set it to a specific
+version (starting at `0`). The extension does not create forms.
+See the [Struct-backed User Tasks example](../../examples/struct-user-tasks).
+
+For a field-based User Task, use `@LHUserTaskForm`:
 Then you can add any number of fields (`@UserTaskField`).
 
 ```java
