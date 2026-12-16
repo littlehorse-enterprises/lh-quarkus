@@ -14,6 +14,7 @@ import io.littlehorse.sdk.worker.LHStructDef;
 import io.littlehorse.sdk.worker.LHTaskMethod;
 import io.littlehorse.sdk.worker.LHType;
 import io.quarkus.arc.deployment.BeanArchiveIndexBuildItem;
+import io.quarkus.deployment.builditem.CombinedIndexBuildItem;
 
 import org.jboss.jandex.Index;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,7 @@ class LHServiceProcessorTest {
         var forms = new ArrayList<LHUserTaskFormBuildItem>();
         var processor = new LHServiceProcessor();
 
-        processor.scanLHUserTaskDef(definitions::add, archive);
+        processor.scanLHUserTaskDef(definitions::add, new CombinedIndexBuildItem(index, index));
         processor.scanLHUserTaskForm(forms::add, archive);
 
         assertThat(forms).singleElement().satisfies(item -> assertThat(
@@ -40,7 +41,6 @@ class LHServiceProcessorTest {
                 .isEqualTo("legacy-approve"));
         assertThat(definitions).singleElement().satisfies(item -> {
             var task = item.toRecordable();
-            assertThat(task.getBeanClass()).isEqualTo(Approval.class);
             assertThat(task.getName()).isEqualTo("approve");
             assertThat(task.getResultStructDefName())
                     .isEqualTo("${approval.schema:approval-result}");
@@ -53,7 +53,7 @@ class LHServiceProcessorTest {
     void shouldRejectMissingOrBlankResultSchemaNames() throws IOException {
         for (Class<?> task : new Class<?>[] {MissingSchema.class, BlankSchema.class}) {
             Index index = Index.of(task);
-            var archive = new BeanArchiveIndexBuildItem(index, index, Set.of());
+            var archive = new CombinedIndexBuildItem(index, index);
             var definitions = new ArrayList<LHUserTaskDefBuildItem>();
             assertThatThrownBy(() ->
                             new LHServiceProcessor().scanLHUserTaskDef(definitions::add, archive))

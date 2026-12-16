@@ -34,6 +34,7 @@ import io.quarkus.deployment.annotations.BuildProducer;
 import io.quarkus.deployment.annotations.BuildStep;
 import io.quarkus.deployment.annotations.ExecutionTime;
 import io.quarkus.deployment.annotations.Record;
+import io.quarkus.deployment.builditem.CombinedIndexBuildItem;
 import io.quarkus.deployment.builditem.ServiceStartBuildItem;
 import io.quarkus.deployment.builditem.ShutdownContextBuildItem;
 import io.quarkus.runtime.RuntimeValue;
@@ -134,8 +135,7 @@ class LHServiceProcessor {
 
     @BuildStep
     void scanLHUserTaskDef(
-            BuildProducer<LHUserTaskDefBuildItem> producer,
-            BeanArchiveIndexBuildItem indexContainer) {
+            BuildProducer<LHUserTaskDefBuildItem> producer, CombinedIndexBuildItem indexContainer) {
         for (var annotation : indexContainer.getIndex().getAnnotations(LHUserTaskDef.class)) {
             var taskClass = annotation.target().asClass();
             if (taskClass.hasDeclaredAnnotation(LHUserTaskForm.class)) {
@@ -152,8 +152,7 @@ class LHServiceProcessor {
                                 .formatted(descriptor.getUserTaskDefName(), resultClass.getName()));
             }
 
-            Class<?> beanClass = ClassLoadingUtils.loadClass(taskClass.name().toString());
-            producer.produce(new LHUserTaskDefBuildItem(beanClass, descriptor, schema.value()));
+            producer.produce(new LHUserTaskDefBuildItem(descriptor, schema.value()));
         }
     }
 

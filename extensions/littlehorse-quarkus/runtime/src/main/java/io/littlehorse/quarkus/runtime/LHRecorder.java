@@ -211,10 +211,11 @@ public class LHRecorder {
 
     public RuntimeValue<Map<String, LHUserTaskDefRecordable>> prepareLHUserTaskDefs(
             List<LHUserTaskFormRecordable> forms, List<LHUserTaskDefRecordable> definitions) {
+        if (definitions.isEmpty()) return new RuntimeValue<>(Map.of());
         Map<String, LHUserTaskDefRecordable> enabledDefinitions = new LinkedHashMap<>();
+        ConfigEvaluator evaluator = getBean(ConfigEvaluator.class);
         for (var definition : definitions) {
-            if (!doesBeanExist(definition.getBeanClass())) continue;
-            String name = definition.getExpandedName();
+            String name = evaluator.expand(definition.getName()).asString();
             if (!userTaskRegistrationEnabled(name)) continue;
             if (enabledDefinitions.putIfAbsent(name, definition) != null) {
                 throw new IllegalStateException(

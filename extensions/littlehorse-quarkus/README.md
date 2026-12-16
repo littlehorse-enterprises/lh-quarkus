@@ -254,6 +254,9 @@ public record ApprovalResult(Boolean approved) {}
 public class ApproveLoan {}
 ```
 
+`@LHUserTaskDef` declares metadata only. It does not make the annotated class a CDI bean.
+Use `quarkus.littlehorse.user-tasks.approve-loan.register.enabled=false` to skip registration
+of this task rather than relying on CDI bean conditions.
 Enable registration of the result StructDef so the extension can use its versioned ID.
 To reference an existing FormDef for that StructDef, add `form = "approval-form"`.
 Omit `formVersion` for the latest version at task creation, or set it to a specific
