@@ -66,7 +66,15 @@ public record SaddleBag(
             List<Property> properties) {}
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Property(String name, String description, Type type) {
+    public record Property(
+            String name,
+            String description,
+            Type type,
+            @JsonProperty("oneof-group") String oneofGroup) {
+
+        public Property(String name, String description, Type type) {
+            this(name, description, type, null);
+        }
 
         public Property(String name, Type type) {
             this(name, null, type);
