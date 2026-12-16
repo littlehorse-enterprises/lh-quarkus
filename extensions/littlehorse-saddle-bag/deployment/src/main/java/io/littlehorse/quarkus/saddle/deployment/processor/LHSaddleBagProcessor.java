@@ -30,10 +30,10 @@ import io.littlehorse.quarkus.saddle.deployment.model.SaddleBag.TaskException;
 import io.littlehorse.quarkus.saddle.deployment.model.SaddleBag.Type;
 import io.littlehorse.quarkus.saddle.exception.LHThrownException;
 import io.littlehorse.sdk.common.adapter.LHTypeAdapterRegistry;
+import io.littlehorse.sdk.common.proto.StructFieldDef;
 import io.littlehorse.sdk.common.proto.TypeDefinition;
 import io.littlehorse.sdk.common.proto.VariableType;
 import io.littlehorse.sdk.wfsdk.internal.structdefutil.LHStructDefType;
-import io.littlehorse.sdk.wfsdk.internal.structdefutil.LHStructProperty;
 import io.littlehorse.sdk.wfsdk.internal.taskdefutil.LHTaskParameter;
 import io.littlehorse.sdk.wfsdk.internal.taskdefutil.LHTaskSignature;
 import io.littlehorse.sdk.worker.LHTaskMethod;
@@ -46,7 +46,6 @@ import io.quarkus.deployment.pkg.builditem.OutputTargetBuildItem;
 
 import org.eclipse.microprofile.config.ConfigProvider;
 
-import java.beans.IntrospectionException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Method;
@@ -78,8 +77,7 @@ public class LHSaddleBagProcessor {
             List<LHStructDefBuildItem> structDefs,
             List<LHTypeAdapterBuildItem> typeAdapters,
             OutputTargetBuildItem outputTarget,
-            BuildProducer<GeneratedResourceBuildItem> resources)
-            throws IntrospectionException {
+            BuildProducer<GeneratedResourceBuildItem> resources) {
         BagConfig bagConfig = config.saddle().bag();
         OutputConfig outputConfig = bagConfig.output();
 
@@ -178,8 +176,7 @@ public class LHSaddleBagProcessor {
             ConfigEvaluator configEvaluator,
             List<LHTaskMethodBuildItem> taskMethods,
             List<LHStructDefBuildItem> structDefs,
-            Map<Class<?>, VariableType> typeAdapterMap)
-            throws IntrospectionException {
+            Map<Class<?>, VariableType> typeAdapterMap) {
 
         Map<String, String> placeholderValues =
                 buildStructPlaceholderValues(configEvaluator, structDefs);
@@ -335,8 +332,7 @@ public class LHSaddleBagProcessor {
     private Map<String, Struct> buildSaddleBagStructs(
             ConfigEvaluator configEvaluator,
             List<LHStructDefBuildItem> structDefs,
-            Map<String, String> placeholderValues)
-            throws IntrospectionException {
+            Map<String, String> placeholderValues) {
 
         Map<String, Struct> structs = new LinkedHashMap<>();
 
@@ -382,24 +378,24 @@ public class LHSaddleBagProcessor {
     }
 
     private List<Property> buildStruct(
-            LHStructDefBuildItem structDef, Map<String, String> placeholderValues)
-            throws IntrospectionException {
+            LHStructDefBuildItem structDef, Map<String, String> placeholderValues) {
 
         LHStructDefType structDefType = new LHStructDefType(
                 structDef.toRecordable().getBeanClass(),
                 LHTypeAdapterRegistry.empty(),
                 placeholderValues);
-        List<LHStructProperty> properties = structDefType.getStructProperties();
+        // The SDK flattens OneOf helpers into their parent when it builds the wire schema.
+        return structDefType.getInlineStructDef().getFieldsMap().entrySet().stream()
+                .map(entry -> buildProperty(entry.getKey(), entry.getValue(), null))
+                .toList();
+    }
 
-        List<Property> structProperties = new ArrayList<>();
-
-        for (LHStructProperty property : properties) {
-            structProperties.add(new Property(
-                    property.getFieldName(),
-                    buildType(property.getPropertyType().getTypeDefinition())));
-        }
-
-        return structProperties;
+    private Property buildProperty(String name, StructFieldDef field, String description) {
+        return new Property(
+                name,
+                description,
+                buildType(field.getFieldType()),
+                field.hasOneofGroup() ? field.getOneofGroup() : null);
     }
 
     private List<Input> handleTaskParameters(
@@ -445,12 +441,12 @@ public class LHSaddleBagProcessor {
             case INLINE_STRUCT_DEF ->
                 Type.inlineStruct(typeDef.getInlineStructDef().getFieldsMap().entrySet().stream()
                         .sorted(Map.Entry.comparingByKey())
-                        .map(entry -> new Property(
+                        .map(entry -> buildProperty(
                                 entry.getKey(),
+                                entry.getValue(),
                                 entry.getValue().hasDescription()
                                         ? entry.getValue().getDescription()
-                                        : null,
-                                buildType(entry.getValue().getFieldType())))
+                                        : null))
                         .toList());
             default -> Type.primitive(typeDef.getPrimitiveType().name());
         };

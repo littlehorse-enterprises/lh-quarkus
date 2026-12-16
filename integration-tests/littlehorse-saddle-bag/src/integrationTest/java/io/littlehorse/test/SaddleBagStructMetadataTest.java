@@ -30,4 +30,20 @@ class SaddleBagStructMetadataTest {
         assertThat(number.isMissingNode()).isFalse();
         assertThat(number.path("type").path("primitive").asString()).isEqualTo("INT");
     }
+
+    @Test
+    void shouldEmitFlatOneOfAlternativesInTheGeneratedFile() {
+        JsonNode properties =
+                SaddleBagManifest.read().path("structs").path("delivery").path("properties");
+        assertThat(properties).hasSize(3);
+        JsonNode order = SaddleBagManifest.findByField(properties, "name", "orderId");
+        assertThat(order.isMissingNode()).isFalse();
+        assertThat(order.has("oneof-group")).isFalse();
+
+        JsonNode pickup = SaddleBagManifest.findByField(properties, "name", "pickupCode");
+        JsonNode address = SaddleBagManifest.findByField(properties, "name", "address");
+        assertThat(pickup.path("oneof-group").asString()).isEqualTo("destination");
+        assertThat(address.path("oneof-group").asString()).isEqualTo("destination");
+        assertThat(address.path("type").path("struct").asString()).isEqualTo("address");
+    }
 }

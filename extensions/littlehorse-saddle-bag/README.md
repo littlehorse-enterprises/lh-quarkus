@@ -254,6 +254,36 @@ configs:
     primitive: "STR"
 ```
 
+## OneOf groups
+
+In JSON, YAML and properties output, grouped fields carry an optional `oneof-group`
+alongside `name` and `type`. This applies to named Structs and inline Structs at any
+nesting depth. The [contact example](../../examples/saddle-bag) produces these fields.
+
+```yaml
+properties:
+  - name: name
+    type: { primitive: STR }
+  - name: email
+    type: { primitive: STR }
+    oneof-group: channel
+  - name: phone
+    type: { primitive: STR }
+    oneof-group: channel
+```
+
+Group sibling properties by this key within each Struct instance. Accept zero or one
+selected field per group. Omit unselected fields. For example, `{"name":"Sam","email":"sam@example.org"}`
+selects email. Sending both email and phone is invalid. Groups in separate Structs
+are independent, even when their names match.
+
+Older manifests omit group metadata. Readers can still load them but cannot infer
+mutual exclusion from missing keys. Regenerate manifests to obtain the registered
+field paths and groups. Earlier named schemas could show a nested helper such as
+`channel.email` where the wire field is `email`. Update strict readers to accept
+`oneof-group` before deploying manifests with grouped fields. Readers that ignore
+unknown keys can still offer invalid combinations.
+
 ## Type Representation
 
 Every task input, task output, struct property, and task config has a `type` field whose value is a
