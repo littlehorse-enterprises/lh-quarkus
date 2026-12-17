@@ -15,6 +15,8 @@ This is the base Quarkus extension for [LittleHorse](https://littlehorse.io/).
   - [Registering User Tasks](#registering-user-tasks)
   - [Registering Structs](#registering-structs)
     - [Configured StructDef Names](#configured-structdef-names)
+    - [Java Record StructDefs](#java-record-structdefs)
+    - [Mutually exclusive fields (OneOf)](#mutually-exclusive-fields-oneof)
     - [Anonymous Inline Structs](#anonymous-inline-structs)
     - [Raw InlineStruct Values](#raw-inlinestruct-values)
   - [Registering Type Adapters](#registering-type-adapters)
@@ -38,6 +40,8 @@ This is the base Quarkus extension for [LittleHorse](https://littlehorse.io/).
 <!-- TOC -->
 
 # Installation
+
+See [Versioning](../../README.md#versioning) for the Quarkus and Java requirements.
 
 <a href="https://central.sonatype.com/artifact/io.littlehorse/littlehorse-quarkus"><img alt="Maven Central" src="https://img.shields.io/maven-central/v/io.littlehorse/littlehorse-quarkus?label=latest"></a>
 
@@ -116,6 +120,19 @@ public class MyBeans {
     public LittleHorseFutureStub customFutureStub(LHConfig config) {
         return config.getFutureStub();
     }
+}
+```
+
+To register a custom gRPC client interceptor, override only the `LHConfig` bean:
+
+```java
+@Produces
+@Singleton
+public LHConfig customConfig() {
+    return LHConfig.newBuilder()
+            .loadFromEnvVariables()
+            .addClientInterceptor(new MyInterceptor())
+            .build();
 }
 ```
 
