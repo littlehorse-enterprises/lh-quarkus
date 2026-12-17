@@ -93,31 +93,61 @@ public class MyService {
 }
 ```
 
-In case you need to override the provided beans by the extension, just add new ones. Example:
+### Custom gRPC client interceptors
+
+With the LittleHorse Java SDK 1.4, you can register a gRPC `ClientInterceptor` by
+providing your own `LHConfig` bean. The extension uses this bean for the blocking,
+future, and reactive clients, so you can keep injecting the same stubs.
+
+For example, add this class to your application to log the method name of each
+outgoing RPC without logging request data.
 
 ```java
-@ApplicationScoped
-public class MyBeans {
+import io.grpc.CallOptions;
+import io.grpc.Channel;
+import io.grpc.ClientCall;
+import io.grpc.ClientInterceptor;
+import io.grpc.MethodDescriptor;
+import io.littlehorse.sdk.common.config.LHConfig;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Singleton;
+import org.jboss.logging.Logger;
+
+@Singleton
+public class LittleHorseConfiguration {
 
     @Produces
     @Singleton
-    public LHConfig customConfig(){
-        return LHConfig.newBuilder().build();
+    public LHConfig config() {
+        return LHConfig.newBuilder()
+                .loadFromEnvVariables()
+                .addClientInterceptor(new RpcLogger())
+                .build();
     }
 
-    @Produces
-    @Singleton
-    public LittleHorseBlockingStub customBlockingStub(LHConfig config) {
-        return config.getBlockingStub();
-    }
+    static class RpcLogger implements ClientInterceptor {
+        private static final Logger LOG = Logger.getLogger(RpcLogger.class);
 
-    @Produces
-    @Singleton
-    public LittleHorseFutureStub customFutureStub(LHConfig config) {
-        return config.getFutureStub();
+        @Override
+        public <ReqT, RespT> ClientCall<ReqT, RespT> interceptCall(
+                MethodDescriptor<ReqT, RespT> method, CallOptions options, Channel next) {
+            LOG.infof("Calling %s", method.getFullMethodName());
+            return next.newCall(method, options);
+        }
     }
 }
 ```
+
+Call `getServerVersion(Empty.getDefaultInstance())` on an injected blocking stub
+and look for `GetServerVersion` in the application log.
+
+This producer replaces the extension's default `LHConfig` producer. The example
+reads SDK environment variables such as `LHC_API_HOST` and `LHC_API_PORT`.
+If you use settings from `application.properties` or CDI type adapters, load
+those settings and register the adapters on the builder yourself.
+
+> **SDK 1.4.0:** Keep `LHC_GRPC_RESOURCE_EXHAUSTED_RETRY` at its default value
+> of `true`. Setting it to `false` also disables custom client interceptors.
 
 More about dependency injections at:
 
