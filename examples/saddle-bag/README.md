@@ -2,7 +2,9 @@
 
 This example shows you how to use the Saddle Bag extension to package task workers as self-describing Docker images.
 
-The Saddle Bag extension scans `@LHTask` classes at build time and produces a manifest describing all tasks, their inputs/outputs, struct definitions, and required configurations. Use `@LHTaskConfig` on a class to declare **global** external configurations or on a task method to declare configurations required by that single task method, and `@LHThrownException` to declare the business exceptions a task method may throw.
+The Saddle Bag extension scans `@LHTask` classes at build time and produces a manifest describing tasks, inputs, outputs, struct definitions, and configuration.
+
+Use `@LHTaskConfig` on a class for **global** properties or on a method for task-specific properties. Properties are required by default. Set `required = false` to mark a property as optional. Use `@LHThrownException` to declare the business exceptions a task method may throw.
 
 ```java
 @LHTask

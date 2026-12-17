@@ -7,10 +7,10 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Declares a configuration property that is required at runtime.
+ * Declares a configuration property used at runtime.
  *
  * <p>Use this annotation to document external configuration dependencies (e.g., API URLs,
- * credentials, service endpoints) that consumers of the saddle-bag must provide in their
+ * credentials, service endpoints) that consumers of the saddle-bag can provide in their
  * {@code application.properties}. It can be placed on:
  *
  * <ul>
@@ -57,13 +57,12 @@ public @interface LHTaskConfig {
     boolean sensitive() default false;
 
     /**
-     *
-     * Whether this configuration property is required.
+     * Whether the manifest marks this configuration property as required.
      */
     boolean required() default true;
 
     /**
-     * Default value for this configuration property. Empty string means no default (mandatory).
+     * Default value for this configuration property. An empty string means no default.
      */
     String defaultValue() default "";
 
