@@ -53,15 +53,20 @@ For creating saddle bags. Check the configurations at [LittleHorse Saddle Bag Co
 
 ## Versioning
 
-The Quarkus 4 development branch requires Java 21 or later.
-
 These extensions follow the same versioning conventions as [LittleHorse](https://github.com/littlehorse-enterprises/littlehorse/releases).
 
-| LittleHorse Extension Version | Quarkus Version |
-|-------------------------------|-----------------|
-| `1.0.*`                       | `3.32.*`        |
-| `1.1.*`                       | `3.35.*`        |
-| `1.2.*`                       | `3.37.*`        |
+| LittleHorse Extension Version | Quarkus Version | Minimum Java Version |
+|-------------------------------|-----------------|----------------------|
+| `1.0.*`                       | `3.32.*`        | 17                   |
+| `1.1.*`                       | `3.35.*`        | 17                   |
+| `1.2.*`                       | `3.37.*`        | 17                   |
+| `1.3.*`                       | `3.37.*`        | 17                   |
+| `1.4.*`                       | `4.0.*`         | 21                   |
+
+**Upgrading to 1.4**
+
+- Use Quarkus 4.0 and Java 21 or later to build and run your application.
+- Version 1.4 removes the `littlehorse-restful-gateway` extension and the `lh-restful-gateway` container image. The [REST example](examples/rest) shows how to run a workflow from a Quarkus endpoint.
 
 ## Development
 

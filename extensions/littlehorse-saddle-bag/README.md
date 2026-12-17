@@ -3,7 +3,7 @@
 The standard extension for packaging [LittleHorse](https://littlehorse.io/) task workers as distributable Docker images with Quarkus.
 
 The Saddle Bag extension scans your `@LHTask` classes and `@LHStructDef` structs at build time and produces a
-manifest (JSON/YAML/PROPERTIES) describing all tasks, their inputs/outputs, struct definitions, and required configurations.
+manifest (JSON/YAML/PROPERTIES) describing all tasks, their inputs/outputs, struct definitions, and required or optional configurations.
 It also establishes the standard structure for building saddle bag Docker images — self-contained, ready-to-deploy
 task worker containers that include the manifest alongside the application.
 
@@ -18,12 +18,13 @@ what a task worker image provides.
 - [Installation](#installation)
 - [Usage](#usage)
   - [Basic Setup](#basic-setup)
-  - [Declaring Required Configurations](#declaring-required-configurations)
+  - [Declaring Configurations](#declaring-configurations)
     - [Deduplication and Validation](#deduplication-and-validation)
     - [`@LHTaskConfig` Attributes](#lhtaskconfig-attributes)
   - [Declaring Business Exceptions](#declaring-business-exceptions)
     - [`@LHThrownException` Attributes](#lhthrownexception-attributes)
 - [Generated Output](#generated-output)
+  - [OneOf groups](#oneof-groups)
   - [Type Representation](#type-representation)
 - [Building a Docker Image](#building-a-docker-image)
 - [Configurations](#configurations)
@@ -34,14 +35,16 @@ what a task worker image provides.
 
 # Installation
 
-<a href="https://central.sonatype.com/artifact/io.littlehorse/littlehorse-quarkus-saddle-bag"><img alt="Maven Central" src="https://img.shields.io/maven-central/v/io.littlehorse/littlehorse-quarkus-saddle-bag?label=latest"></a>
+See [Versioning](../../README.md#versioning) for the Quarkus and Java requirements.
 
-This extension is available at [Maven Central](https://central.sonatype.com/artifact/io.littlehorse/littlehorse-quarkus-saddle-bag).
+<a href="https://central.sonatype.com/artifact/io.littlehorse/littlehorse-saddle-bag"><img alt="Maven Central" src="https://img.shields.io/maven-central/v/io.littlehorse/littlehorse-saddle-bag?label=latest"></a>
+
+This extension is available at [Maven Central](https://central.sonatype.com/artifact/io.littlehorse/littlehorse-saddle-bag).
 
 Gradle:
 
 ```groovy
-implementation "io.littlehorse:littlehorse-quarkus-saddle-bag:${lhVersion}"
+implementation "io.littlehorse:littlehorse-saddle-bag:${lhVersion}"
 ```
 
 Maven:
@@ -49,7 +52,7 @@ Maven:
 ```xml
 <dependency>
     <groupId>io.littlehorse</groupId>
-    <artifactId>littlehorse-quarkus-saddle-bag</artifactId>
+    <artifactId>littlehorse-saddle-bag</artifactId>
     <version>${lhVersion}</version>
 </dependency>
 ```
@@ -100,10 +103,10 @@ With the corresponding property:
 task.process-order.name=process-order
 ```
 
-## Declaring Required Configurations
+## Declaring Configurations
 
 Configurations describe external properties (API URLs, credentials, service endpoints, etc.) that a
-task worker requires at runtime. The `@LHTaskConfig` annotation declares them, and its scope depends
+task worker uses at runtime. The `@LHTaskConfig` annotation declares them, and its scope depends
 on where it is placed:
 
 - On an `@LHTask` **class** — emitted as a **global** saddle-bag config under the top-level `configs`
@@ -117,7 +120,7 @@ on where it is placed:
 public class EmailNotificationTask {
 
     @LHTaskMethod(value = "${task.send-email.name}", description = "Sends an email notification")
-    @LHTaskConfig(value = "email.send.max-retries", description = "Max delivery attempts", defaultValue = "3", type = LHTaskConfigType.INT)
+    @LHTaskConfig(value = "email.send.max-retries", description = "Max delivery attempts", required = false, defaultValue = "3", type = LHTaskConfigType.INT)
     public void sendEmail(String recipient, String subject, String body) {
         // ...
     }
@@ -143,7 +146,8 @@ The annotation supports the same attributes on both classes and methods:
 | `value`        | `String`     | —       | The configuration property key (required)                          |
 | `description`  | `String`     | `""`    | Human-readable description of the property                         |
 | `sensitive`    | `boolean`    | `false` | Whether the value is sensitive (passwords, API keys, etc.)         |
-| `defaultValue` | `String`     | `""`    | Default value; empty means the property is mandatory               |
+| `required`     | `boolean`    | `true`  | Set to `false` to mark the property as optional in the manifest     |
+| `defaultValue` | `String`     | `""`    | Default value. An empty string means no default is specified        |
 | `type`         | `LHTaskConfigType` | —       | Value type for validation: `STR`, `INT`, `DOUBLE`, or `BOOL` (required) |
 
 Global configs appear under the top-level `configs` field; method-level configs appear under the
@@ -221,6 +225,7 @@ tasks:
     - key: "orders.process.max-retries"
       description: "Max processing attempts"
       sensitive: false
+      required: false
       type:
         primitive: "INT"
       default-value: "3"
@@ -239,17 +244,20 @@ configs:
 - key: "orders.service.url"
   description: "Orders service base URL"
   sensitive: false
+  required: true
   type:
     primitive: "STR"
 - key: "orders.service.timeout-ms"
   description: "Orders service request timeout"
   sensitive: false
+  required: false
   type:
     primitive: "INT"
   default-value: "5000"
 - key: "orders.service.api-key"
   description: "Orders service API key"
   sensitive: true
+  required: true
   type:
     primitive: "STR"
 ```
