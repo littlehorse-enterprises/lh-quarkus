@@ -123,6 +123,19 @@ public class MyBeans {
 }
 ```
 
+To register a custom gRPC client interceptor, override only the `LHConfig` bean:
+
+```java
+@Produces
+@Singleton
+public LHConfig customConfig() {
+    return LHConfig.newBuilder()
+            .loadFromEnvVariables()
+            .addClientInterceptor(new MyInterceptor())
+            .build();
+}
+```
+
 More about dependency injections at:
 
 - [Introduction to CDI](https://quarkus.io/guides/cdi)
