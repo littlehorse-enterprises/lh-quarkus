@@ -15,6 +15,7 @@ dependencies {
 
     // tests
     testImplementation "io.quarkus:quarkus-junit"
+    testImplementation "io.grpc:grpc-netty"
     testImplementation "io.rest-assured:rest-assured"
     testImplementation "io.quarkus:quarkus-junit-mockito"
     testImplementation "org.assertj:assertj-core:${assertjVersion}"
